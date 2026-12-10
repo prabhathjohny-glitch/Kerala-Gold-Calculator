@@ -1,3 +1,5 @@
+- name: Set up Android SDK tools
+        uses: android-actions/setup-android@v3
 name: Build Android APK
 
 on:
