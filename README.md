@@ -6,7 +6,7 @@ The Android share sheet receives the estimate PNG and its summary text. Choose W
 
 ## Build an installable APK on GitHub
 
-1. Extract this ZIP. Create an empty GitHub repository, then commit the contents of the extracted folder at the repository root. The hidden `.github/workflows/build-apk.yml` file needs to be included.
+1. Extract this ZIP and upload its contents to the repository root. Include the `.github` and `app` folders and the root Gradle files. In your existing repository, the bundled `.github/workflows/build-apk.yml` replaces any earlier version of that workflow.
 2. Push to `main`. Alternatively, select **Actions → Build Android APK → Run workflow**.
 3. Open the completed run. In **Artifacts**, download **Kerala-Gold-Rate-Calculator-APK**.
 4. Extract the artifact ZIP. Transfer `Kerala-Gold-Rate-Calculator-debug.apk` to your Android 10+ phone and open it to install the test build.
