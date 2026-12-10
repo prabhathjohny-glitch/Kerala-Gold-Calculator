@@ -45,6 +45,8 @@ public final class MainActivity extends Activity {
     private static final int MAX_BYTES = 5 * 1024 * 1024;
     private WebView web;
     private LinearLayout retryPanel;
+    private String layoutScript;
+    private boolean documentStartSupported;
 
     @Override
     public void onCreate(Bundle state) {
@@ -95,6 +97,13 @@ public final class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageFinished(WebView view, String url) {
+                if (!documentStartSupported && layoutScript != null && trusted(Uri.parse(url))) {
+                    view.evaluateJavascript(layoutScript, null);
+                }
+            }
+
+            @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) retryPanel.setVisibility(View.VISIBLE);
             }
@@ -104,7 +113,7 @@ public final class MainActivity extends Activity {
                 if (request.isForMainFrame()) retryPanel.setVisibility(View.VISIBLE);
             }
         });
-        installNativeActions();
+        installWebScripts();
         if (state == null || web.restoreState(state) == null) loadCalculator();
     }
 
@@ -118,21 +127,38 @@ public final class MainActivity extends Activity {
                 && (uri.getPort() == -1 || uri.getPort() == 443) && uri.getUserInfo() == null;
     }
 
-    private void installNativeActions() {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
-                || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return;
-        try (InputStream input = getAssets().open("android.js")) {
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            byte[] buffer = new byte[4096];
-            for (int count; (count = input.read(buffer)) != -1; ) bytes.write(buffer, 0, count);
-            String script = new String(bytes.toByteArray(), StandardCharsets.UTF_8);
-            WebViewCompat.addWebMessageListener(web, "GoldAndroid", Collections.singleton(ORIGIN),
-                    (view, message, origin, mainFrame, reply) -> {
-                        if (mainFrame && trusted(origin)) handleAction(message.getData());
-                    });
-            WebViewCompat.addDocumentStartJavaScript(web, script, Collections.singleton(ORIGIN));
+    private static byte[] readBytes(InputStream input) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        for (int count; (count = input.read(buffer)) != -1; ) bytes.write(buffer, 0, count);
+        return bytes.toByteArray();
+    }
+
+    private String readAsset(String file) throws IOException {
+        try (InputStream input = getAssets().open(file)) {
+            return new String(readBytes(input), StandardCharsets.UTF_8);
+        }
+    }
+
+    private void installWebScripts() {
+        try (InputStream icon = getResources().openRawResource(R.drawable.gold_pj_launcher_art)) {
+            String iconUrl = "data:image/png;base64," + Base64.encodeToString(readBytes(icon), Base64.NO_WRAP);
+            String css = readAsset("android-layout.css").replace("__ANDROID_ICON__", iconUrl);
+            layoutScript = readAsset("android-layout.js").replace("__ANDROID_CSS__", JSONObject.quote(css));
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return;
+            WebViewCompat.addDocumentStartJavaScript(web, layoutScript, Collections.singleton(ORIGIN));
+            documentStartSupported = true;
+
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                String nativeActions = readAsset("android.js");
+                WebViewCompat.addWebMessageListener(web, "GoldAndroid", Collections.singleton(ORIGIN),
+                        (view, message, origin, mainFrame, reply) -> {
+                            if (mainFrame && trusted(origin)) handleAction(message.getData());
+                        });
+                WebViewCompat.addDocumentStartJavaScript(web, nativeActions, Collections.singleton(ORIGIN));
+            }
         } catch (IOException error) {
-            notifyUser("Native sharing could not start.");
+            notifyUser("Some Android features could not start.");
         }
     }
 

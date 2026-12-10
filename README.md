@@ -2,6 +2,8 @@
 
 Android wrapper for the published Kerala Gold Rate Calculator, powered by Prabhath Johny. The APK opens the responsive calculator directly and uses the same live gold-rate service as the website. An internet connection is required. The chart updates, estimates, and branding come from the published site.
 
+The app opens directly in the mobile layout. The purple header displays the full app name in gold and the approved ₹ / PJ artwork. The live International Gold Rate panel and its two charts inherit the website’s auto-scroll.
+
 The Android share sheet receives the estimate PNG and its summary text. Choose WhatsApp if installed and check the draft before sending. CSV exports go to Downloads, and Print opens Android's print dialog. These native actions require a current Android System WebView.
 
 ## Build an installable APK on GitHub
